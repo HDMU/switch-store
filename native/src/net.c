@@ -52,6 +52,9 @@ static int tcp_connect(const char* host, int port, char* err, size_t errlen) {
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
+    #ifdef __FreeBSD__
+        sa.sin_len = sizeof(sa);
+    #endif
     sa.sin_port = htons((unsigned short)port);
     if (inet_pton(AF_INET, host, &sa.sin_addr) != 1) {
         struct addrinfo hints;
@@ -91,7 +94,7 @@ static int tcp_connect(const char* host, int port, char* err, size_t errlen) {
         FD_ZERO(&wf);
         FD_SET(fd, &wf);
         struct timeval tv;
-        tv.tv_sec = 5;
+        tv.tv_sec = 15;
         tv.tv_usec = 0;
         int sel = select(fd + 1, NULL, &wf, NULL, &tv);
         if (sel <= 0) {
@@ -101,7 +104,13 @@ static int tcp_connect(const char* host, int port, char* err, size_t errlen) {
         }
         int soerr = 0;
         socklen_t sl = sizeof soerr;
-        getsockopt(fd, SOL_SOCKET, SO_ERROR, &soerr, &sl);
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR,
+               &soerr, &sl) < 0) {
+            errset(err, errlen,
+           "getsockopt failed (%d)", errno);
+            close(fd);
+        return -1;
+        }
         if (soerr != 0) {
             errset(err, errlen, "connect failed (%d)", soerr);
             close(fd);
