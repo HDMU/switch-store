@@ -5,11 +5,29 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld python3 zlib1g-dev curl wget
+
+      - name: Install LLVM 21
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 21
+          sudo apt-get install -y llvm-21 lld-21 clang-21
+
+      - name: Install PS5 SDK
+        run: |
+          wget https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz
+          sudo tar -xzf ps5-payload-dev.tar.gz -C /
+          ls -la /opt/ps5-payload-sdk/bin/
 
       - name: Build service
         run: bash native/build-service.sh
@@ -20,5 +38,5 @@ jobs:
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: ActionMan-Test
+          name: ActionMan-14.42-Test
           path: native/package/PPSA99422/
