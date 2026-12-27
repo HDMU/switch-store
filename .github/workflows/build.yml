@@ -1,18 +1,24 @@
-name: PS5 Build Check
+name: PS5 Build
 
 on:
   workflow_dispatch:
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check build scripts
-        run: |
-          ls -la native/
-          cat native/build.sh
-          cat native/build-service.sh
+      - name: Build service
+        run: bash native/build-service.sh
+
+      - name: Build application
+        run: bash native/build.sh
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ActionMan-Test
+          path: native/package/PPSA99422/
